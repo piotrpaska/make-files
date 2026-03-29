@@ -1,0 +1,65 @@
+BINARY_NAME=main
+BUILD_DIR=bin
+MAIN_PATH=cmd/main/main.go
+
+ifeq ($(OS),Windows_NT)
+    DEFAULT_TARGET_OS=windows
+else
+    DEFAULT_TARGET_OS=linux
+endif
+
+TARGET_OS ?= $(DEFAULT_TARGET_OS)
+
+ifeq ($(TARGET_OS),windows)
+    EXE_EXT=.exe
+    GOOS=windows
+    GOARCH=amd64
+else ifeq ($(TARGET_OS),linux)
+    EXE_EXT=
+    GOOS=linux
+    GOARCH=amd64
+else ifeq ($(TARGET_OS),macos)
+    EXE_EXT=
+    GOOS=darwin
+    GOARCH=amd64
+else
+    $(error Unknown platform: $(TARGET_OS). Użyj: windows, linux, macos)
+endif
+
+ifeq ($(OS),Windows_NT)
+    BUILD_CMD = powershell -Command "$$env:GOOS='$(GOOS)'; $$env:GOARCH='$(GOARCH)'; go build -o $(BUILD_DIR)/$(BINARY_NAME)$(EXE_EXT) $(MAIN_PATH)"
+else
+    BUILD_CMD = GOOS=$(GOOS) GOARCH=$(GOARCH) go build -o $(BUILD_DIR)/$(BINARY_NAME)$(EXE_EXT) $(MAIN_PATH)
+endif
+
+all: build test
+
+build:
+	@echo "Building $(BINARY_NAME) for $(TARGET_OS)..."
+	@mkdir -p $(BUILD_DIR)
+	@$(BUILD_CMD)
+
+run:
+	go run $(MAIN_PATH)
+
+build-windows:
+	@$(MAKE) build TARGET_OS=windows
+
+build-linux:
+	@$(MAKE) build TARGET_OS=linux
+
+build-macos:
+	@$(MAKE) build TARGET_OS=macos
+
+build-all: build-windows build-linux build-macos
+	@echo "Built for all platforms!"
+
+test:
+	@echo "Running tests..."
+	@go test -v ./...
+
+clean:
+	@echo "Cleaning up..."
+	@rm -rf $(BUILD_DIR)
+
+.PHONY: all build build-windows build-linux build-macos build-all run test clean
